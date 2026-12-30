@@ -1,0 +1,19 @@
+# Dependências e build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Variáveis de ambiente e credenciais locais (não enviar para o Git)
+.env
+.env.local
+.env.*.local
+Acessos.txt
+
+# Editores / Sistema operacional
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,19 @@
+{
+  "name": "PalcoLivre Karaokê",
+  "short_name": "PalcoLivre",
+  "description": "Peça músicas por QR Code, vote ao vivo e acompanhe a fila do karaokê em tempo real.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
