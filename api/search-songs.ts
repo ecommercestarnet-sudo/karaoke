@@ -49,6 +49,46 @@ export default async function handler(req: ReqLike, res: ResLike) {
     });
   }
 
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const supabaseKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  // Verifica cota diária atual no Supabase (trava segura em 90/100 buscas/dia)
+  let quotaUsed = 0;
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const qRes = await fetch(
+        `${supabaseUrl}/rest/v1/quota_log?day=eq.${today}&select=search_calls`,
+        {
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+          },
+        }
+      );
+      if (qRes.ok) {
+        const rows = (await qRes.json()) as Array<{ search_calls?: number }>;
+        quotaUsed = rows?.[0]?.search_calls || 0;
+        if (quotaUsed >= 90) {
+          return res.status(200).json({
+            songs: [],
+            quota_used: quotaUsed,
+            fallback: true,
+            message:
+              'Cota diária gratuita de busca atingida (90/100). Buscando no catálogo da casa!',
+          });
+        }
+      }
+    } catch {
+      // Continua normalmente caso quota_log não responda
+    }
+  }
+
   try {
     const ytUrl = new URL('https://www.googleapis.com/youtube/v3/search');
     ytUrl.searchParams.set('part', 'snippet');
@@ -65,6 +105,27 @@ export default async function handler(req: ReqLike, res: ResLike) {
         fallback: true,
         message: 'Cota diária gratuita da YouTube API atingida. Usando catálogo da casa.',
       });
+    }
+
+    // Incrementa o contador real no Supabase (RPC SECURITY DEFINER)
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const incRes = await fetch(`${supabaseUrl}/rest/v1/rpc/increment_youtube_quota`, {
+          method: 'POST',
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        });
+        if (incRes.ok) {
+          const updated = await incRes.json();
+          if (typeof updated === 'number') quotaUsed = updated;
+        }
+      } catch {
+        // Ignora caso a RPC ainda não tenha sido criada no banco
+      }
     }
 
     const ytData = (await ytRes.json()) as {
@@ -96,7 +157,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
       }))
       .filter((s) => Boolean(s.youtube_video_id));
 
-    return res.status(200).json({ songs, fallback: false });
+    return res.status(200).json({ songs, quota_used: quotaUsed, fallback: false });
   } catch {
     return res.status(200).json({
       songs: [],
