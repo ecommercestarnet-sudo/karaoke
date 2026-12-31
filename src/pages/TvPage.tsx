@@ -28,6 +28,25 @@ export function TvPage() {
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const blockedSkipRef = useRef<string | null>(null);
+  const autoStartAttemptRef = useRef<string | null>(null);
+
+  // Modo Sem DJ (Auto-Start): se o Telão estiver livre (IDLE), o áudio estiver liberado
+  // e o Avanço Automático estiver ativo, chama automaticamente a primeira música que entrar na fila!
+  useEffect(() => {
+    if (!room || !audioUnlocked) return;
+    if (room.stage_state !== 'IDLE' || !room.settings.auto_advance || !nextItem) {
+      autoStartAttemptRef.current = null;
+      return;
+    }
+    if (autoStartAttemptRef.current === nextItem.id) return;
+
+    const timer = window.setTimeout(() => {
+      autoStartAttemptRef.current = nextItem.id;
+      void karaokeService.advanceStageAuto(room, 'IDLE');
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [room, audioUnlocked, nextItem]);
 
   useEffect(() => {
     const onFsChange = () => {

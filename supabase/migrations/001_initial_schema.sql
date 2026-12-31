@@ -737,7 +737,7 @@ BEGIN
     END IF;
   END IF;
 
-  IF p_expected_state IN ('RESULTS', 'PLAYING') THEN
+  IF p_expected_state IN ('IDLE', 'RESULTS', 'PLAYING') THEN
     IF NOT v_auto THEN
       UPDATE public.rooms SET stage_state = 'IDLE', current_queue_id = NULL WHERE id = p_room_id RETURNING * INTO v_room;
       RETURN v_room;

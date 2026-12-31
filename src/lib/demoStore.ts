@@ -761,7 +761,7 @@ export const demoStore = {
       }
     }
 
-    if (expectedState === 'RESULTS' || expectedState === 'PLAYING') {
+    if (expectedState === 'IDLE' || expectedState === 'RESULTS' || expectedState === 'PLAYING') {
       if (!b.room.settings.auto_advance) {
         b.room.stage_state = 'IDLE';
         b.room.current_queue_id = null;
