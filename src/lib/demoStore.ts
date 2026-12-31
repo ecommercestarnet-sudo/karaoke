@@ -144,10 +144,10 @@ function createInitialDemoRoom(code = 'DEMO-2026', name = 'Bar PalcoLivre (Demo 
   };
 
   const s1 = SEED_CATALOG[0]; // Evidências
-  const s2 = SEED_CATALOG[16]; // Anna Júlia
-  const s3 = SEED_CATALOG[29]; // Cheia de Manias
-  const s4 = SEED_CATALOG[21]; // Bohemian Rhapsody
-  const s5 = SEED_CATALOG[11]; // Gostava Tanto de Você
+  const s2 = SEED_CATALOG[5]; // Anna Júlia
+  const s3 = SEED_CATALOG[13]; // Cheia de Manias
+  const s4 = SEED_CATALOG[15]; // Bohemian Rhapsody
+  const s5 = SEED_CATALOG[10]; // Gostava Tanto de Você
   const s6 = SEED_CATALOG[3]; // Infiel
 
   const qCompleted1: QueueItem = {

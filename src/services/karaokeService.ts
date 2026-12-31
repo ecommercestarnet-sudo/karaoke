@@ -67,6 +67,17 @@ export interface RoomSnapshot {
   blockedAlerts: BlockedVideoAlert[];
 }
 
+const LEGACY_PLACEHOLDER_IDS = new Set([
+  'ePjtnSPFWK8', 'fWNaR-rxAic', '3sN0qG2qG7M', 'K4DyBUG242c', '8Z1eMy2FoX4',
+  'YqeW9_5kURI', 'JGwWNGJdvx8', 'kJQP7kiw5Fk', '9bZkp7q19f0', 'hT_nvWreIhg',
+  'OPf0YbXqDm0', 'YQHsXMglC9A', '2Vv-BfVoq4g', 'CevxZvSJLk8', 'fJ9rUzIMcZQ',
+  'dQw4w9WgXcQ', 'ktvTqknDobU', 'RgKAFK5djSk', '60ItHLz5WEA', 'SlPhMPnQ58k',
+  'lp-EO5I60KA', '450p7goxZqg', 'RBumgq5yVrA', '09R8_2nJtjg', 'pRpeEdMmmQ0',
+  'IcrbM1l_BoI', 'LsoLEjrDogU', 'uelHwf8o7_U', 'ptKq6_n9z3k', 'X2WH8mHJnhM',
+  'QJO3ROT-A4E', 'nfWlot6h_JM', 'uelHwf8o7_A', '3AtDnEC4zak', 'JRfuAukYTKg',
+  '0KSOMA3QBU0',
+]);
+
 export const karaokeService = {
   async fetchCatalog(): Promise<Song[]> {
     if (!isSupabaseConfigured || !supabase) {
@@ -82,7 +93,19 @@ export const karaokeService = {
     if (error || !data || data.length === 0) {
       return SEED_CATALOG;
     }
-    return data.map((s) => ({ ...(s as Song), source: 'catalog' }));
+    const valid: Song[] = (data as Song[])
+      .filter((s) => !LEGACY_PLACEHOLDER_IDS.has(s.youtube_video_id))
+      .map((s) => ({ ...s, source: 'catalog' }));
+
+    // Mescla com SEED_CATALOG verificado para garantir clássicos reais no ar
+    const seen = new Set(valid.map((s) => s.youtube_video_id));
+    for (const s of SEED_CATALOG) {
+      if (!seen.has(s.youtube_video_id)) {
+        seen.add(s.youtube_video_id);
+        valid.push(s);
+      }
+    }
+    return valid;
   },
 
   async fetchQuotaStatus(): Promise<QuotaStatus> {
