@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Mic2, Play, Star, Volume2 } from 'lucide-react';
+import { Maximize2, Mic2, Minimize2, Play, Star, Volume2 } from 'lucide-react';
 import { useQueue } from '../hooks/useQueue';
 import { useReactions } from '../hooks/useReactions';
 import { useRoom } from '../hooks/useRoom';
@@ -26,7 +26,28 @@ export function TvPage() {
   const { reactions } = useReactions(roomCode);
 
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const blockedSkipRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Navegador bloqueou fullscreen programático
+    }
+  }, []);
 
   const ranking = useMemo(
     () => computeRanking(queue, participants, room?.settings.min_votes_for_ranking ?? 1),
@@ -118,10 +139,24 @@ export function TvPage() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-stage-bg bg-stage-radial text-white">
-      {/* Discreet connection badge */}
+      {/* Discreet connection badge + Fullscreen toggle */}
       {room.stage_state !== 'PLAYING' && (
-        <div className="fixed right-5 top-5 z-40">
+        <div className="fixed right-5 top-5 z-40 flex items-center gap-2">
           <ConnectionBadge status={connectionStatus} />
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-stage-card/85 px-3 py-1.5 text-xs font-semibold text-zinc-200 backdrop-blur-md transition hover:border-neon-cyan/50 hover:text-white"
+            title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+            aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">{isFullscreen ? 'Sair' : 'Tela Cheia'}</span>
+          </button>
         </div>
       )}
 
@@ -209,15 +244,30 @@ export function TvPage() {
                 )}
               </div>
 
-              {room.settings.show_qr_on_tv && (
-                <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-white p-1.5 pr-3 text-stage-bg">
-                  <QRCodeSVG value={joinUrl} size={56} level="M" includeMargin={false} />
-                  <div className="text-left leading-tight">
-                    <p className="text-[10px] font-bold uppercase text-zinc-600">Peça e vote</p>
-                    <p className="font-display text-sm font-black tracking-wide">{room.code}</p>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-zinc-200 transition hover:border-neon-cyan/50 hover:bg-white/10 hover:text-white"
+                  title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+                  aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="h-5 w-5" />
+                  ) : (
+                    <Maximize2 className="h-5 w-5" />
+                  )}
+                </button>
+                {room.settings.show_qr_on_tv && (
+                  <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-white p-1.5 pr-3 text-stage-bg">
+                    <QRCodeSVG value={joinUrl} size={56} level="M" includeMargin={false} />
+                    <div className="text-left leading-tight">
+                      <p className="text-[10px] font-bold uppercase text-zinc-600">Peça e vote</p>
+                      <p className="font-display text-sm font-black tracking-wide">{room.code}</p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </motion.div>
         ) : room.stage_state === 'UP_NEXT' && currentItem ? (

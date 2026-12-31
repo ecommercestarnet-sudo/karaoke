@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Link2,
   Loader2,
+  Mic,
+  MicOff,
   Music,
   Plus,
   Search,
@@ -53,7 +55,9 @@ export function RequestSongTab({
     filterCatalogLocally(catalog, '', 'Todas')
   );
   const [searching, setSearching] = useState(false);
+  const [listening, setListening] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const [pasteMode, setPasteMode] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -89,6 +93,81 @@ export function RequestSongTab({
 
     return () => window.clearTimeout(timer);
   }, [query, category, catalog]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore cleanup error
+      }
+    };
+  }, []);
+
+  const handleVoiceSearch = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    type SpeechRecInstance = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: (event: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void;
+      onerror: (event: { error?: string }) => void;
+      onend: () => void;
+      start: () => void;
+      stop: () => void;
+    };
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecInstance;
+      webkitSpeechRecognition?: new () => SpeechRecInstance;
+    };
+
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('Seu navegador não suporta busca por voz. Digite ou cole o link.', 'warning');
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      recognitionRef.current = rec;
+
+      rec.onresult = (event) => {
+        const transcript = (event.results?.[0]?.[0]?.transcript || '').trim();
+        if (transcript) {
+          setQuery(transcript);
+          showToast(`Buscando: "${transcript}"`, 'info');
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+          showToast('Permita o uso do microfone no navegador para falar a música.', 'warning');
+        } else if (event.error !== 'aborted') {
+          showToast('Não entendi o áudio. Tente falar novamente.', 'info');
+        }
+        setListening(false);
+      };
+
+      rec.onend = () => {
+        setListening(false);
+      };
+
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      showToast('Não foi possível iniciar o microfone.', 'error');
+    }
+  };
 
   const handleForceYoutubeSearch = async () => {
     if (query.trim().length < 3) {
@@ -204,9 +283,26 @@ export function RequestSongTab({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar música, artista ou colar link..."
-            className="w-full rounded-2xl border border-white/10 bg-stage-card py-3.5 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500 focus:border-neon-purple focus:outline-none focus:ring-2 focus:ring-neon-purple/30"
+            placeholder={listening ? 'Ouvindo... fale o nome da música!' : 'Buscar música, artista ou colar link...'}
+            className={`w-full rounded-2xl border bg-stage-card py-3.5 pl-10 pr-12 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 ${
+              listening
+                ? 'border-neon-magenta ring-2 ring-neon-magenta/40'
+                : 'border-white/10 focus:border-neon-purple focus:ring-neon-purple/30'
+            }`}
           />
+          <button
+            type="button"
+            onClick={handleVoiceSearch}
+            className={`absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl transition ${
+              listening
+                ? 'animate-pulse bg-neon-magenta text-white shadow-neon-magenta'
+                : 'text-zinc-400 hover:bg-white/10 hover:text-neon-cyan'
+            }`}
+            title={listening ? 'Parar gravação' : 'Buscar por voz'}
+            aria-label={listening ? 'Parar gravação' : 'Buscar por voz'}
+          >
+            {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
         </div>
         {query.trim().length >= 3 && (
           <button
