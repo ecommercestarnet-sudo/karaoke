@@ -14,6 +14,15 @@ interface ResLike {
   status(code: number): { json(body: unknown): void; end(): void };
 }
 
+function decodeHtmlEntities(str: string): string {
+  return (str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
 export default async function handler(req: ReqLike, res: ResLike) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -73,8 +82,8 @@ export default async function handler(req: ReqLike, res: ResLike) {
       .map((item) => ({
         id: `yt-${item.id?.videoId}`,
         youtube_video_id: item.id?.videoId || '',
-        title: item.snippet?.title || 'Sem título',
-        artist: item.snippet?.channelTitle || 'YouTube',
+        title: decodeHtmlEntities(item.snippet?.title || 'Sem título'),
+        artist: decodeHtmlEntities(item.snippet?.channelTitle || 'YouTube'),
         thumbnail_url:
           item.snippet?.thumbnails?.high?.url ||
           item.snippet?.thumbnails?.default?.url ||

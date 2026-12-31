@@ -78,14 +78,14 @@ export function RequestSongTab({
     if (query.trim().length < 3) return;
 
     const timer = window.setTimeout(async () => {
-      if (extractYouTubeVideoId(query)) {
+      if (extractYouTubeVideoId(query) || (local.length === 0 && query.trim().length >= 4)) {
         setSearching(true);
         const res = await searchSongsHybrid(catalog, query, category);
         setResults(res.songs);
         setInfoMsg(res.message || null);
         setSearching(false);
       }
-    }, 600);
+    }, 750);
 
     return () => window.clearTimeout(timer);
   }, [query, category, catalog]);
