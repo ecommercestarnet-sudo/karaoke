@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
   Disc3,
   ExternalLink,
+  HelpCircle,
   ListMusic,
   Lock,
   Mic2,
@@ -16,6 +17,7 @@ import { useQueue } from '../hooks/useQueue';
 import { useRoom } from '../hooks/useRoom';
 import { clearHostPin, getSavedHostPin, saveHostPin } from '../services/karaokeService';
 import { ConnectionBadge } from '../components/ui/ConnectionBadge';
+import { Modal } from '../components/ui/Modal';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ModerationReportPanel } from '../components/admin/ModerationReportPanel';
 import { PinGate } from '../components/admin/PinGate';
@@ -49,6 +51,7 @@ export function AdminPage() {
 
   const [pin, setPin] = useState<string | null>(() => getSavedHostPin(cleanCode));
   const [activeTab, setActiveTab] = useState<AdminTab>('control');
+  const [tipsOpen, setTipsOpen] = useState(false);
 
   if (loading) {
     return (
@@ -154,6 +157,16 @@ export function AdminPage() {
 
             <button
               type="button"
+              onClick={() => setTipsOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20"
+              title="Checklist rápido para áudio sem atraso"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Dicas de Áudio</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 clearHostPin(room.code);
                 setPin(null);
@@ -235,6 +248,46 @@ export function AdminPage() {
           />
         )}
       </main>
+
+      <Modal
+        open={tipsOpen}
+        onClose={() => setTipsOpen(false)}
+        title="Checklist: Show Sem Travar e Sem Atraso"
+      >
+        <div className="space-y-3 text-sm text-zinc-300">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+            <p className="font-bold text-emerald-200">1. Melhor setup (latência zero)</p>
+            <p className="mt-1 text-xs">
+              Notebook ligado na TV/projetor por <strong>cabo HDMI</strong> e som saindo direto do
+              notebook para a caixa por <strong>cabo P2/AUX</strong>.
+            </p>
+          </div>
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3">
+            <p className="font-bold text-cyan-200">2. Usando projetor HY300A / Smart TV</p>
+            <p className="mt-1 text-xs">
+              Abra o link do Telão <strong>direto no navegador do projetor/TV</strong> (Chrome ou
+              TV Bro). <strong>Evite espelhar o celular sem fio</strong> — isso adiciona até 1,5s de
+              atraso e travadas.
+            </p>
+          </div>
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+            <p className="font-bold text-amber-200">3. Microfone e Bluetooth</p>
+            <p className="mt-1 text-xs">
+              Caixa Bluetooth sempre tem pequeno atraso (150–400ms). Prefira microfone com fio ou
+              receptor UHF ligado direto na caixa, e use cabo P2 na entrada AUX se possível.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <p className="font-bold text-white">4. Dicas rápidas de fluidez</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-zinc-300">
+              <li>Use Wi-Fi <strong>5 GHz</strong> ou cabo de rede no Telão.</li>
+              <li>Ative o <strong>Modo Jogo</strong> na TV para cortar atraso de imagem.</li>
+              <li>Clique em <strong>Tela Cheia</strong> no Telão (a tela não apaga sozinha!).</li>
+              <li>Na abertura do show, clique em <strong>Ativar Telão com Áudio</strong> uma vez.</li>
+            </ul>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -28,7 +28,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
-import { formatDuration } from '../../lib/fairQueue';
+import { estimateQueueEndTime, formatDuration } from '../../lib/fairQueue';
 import { extractYouTubeVideoId, fetchYouTubeOEmbed, filterCatalogLocally } from '../../lib/youtube';
 import { karaokeService } from '../../services/karaokeService';
 import { useToast } from '../../hooks/useToast';
@@ -302,6 +302,12 @@ export function QueueManagerPanel({
             </h3>
             <p className="text-xs text-zinc-400">
               Arraste pelo ícone ⋮⋮ para reordenar manualmente em tempo real.
+              {queued.length > 0 && (
+                <span className="ml-2 font-semibold text-neon-cyan">
+                  • Previsão de término: ~{estimateQueueEndTime(queued, null).endTimeLabel} (
+                  {estimateQueueEndTime(queued, null).totalMinutes} min)
+                </span>
+              )}
             </p>
           </div>
           <button

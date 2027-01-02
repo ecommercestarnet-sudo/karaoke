@@ -4,6 +4,7 @@ import { Flame, ListMusic, LogOut, Mic2, Music2, Trophy } from 'lucide-react';
 import { useQueue } from '../hooks/useQueue';
 import { useReactions } from '../hooks/useReactions';
 import { useRoom } from '../hooks/useRoom';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { computeRanking } from '../lib/ranking';
 import { getSavedParticipant, karaokeService } from '../services/karaokeService';
 import { useToast } from '../hooks/useToast';
@@ -42,6 +43,9 @@ export function AudiencePage() {
     getSavedParticipant(cleanCode)
   );
   const [activeTab, setActiveTab] = useState<AudienceTab>('live');
+
+  // Mantém a tela do celular acesa enquanto o cantor acompanha a sala
+  useWakeLock(Boolean(participant));
 
   // Mantém o objeto do participante sincronizado (ex.: se for banido)
   useEffect(() => {

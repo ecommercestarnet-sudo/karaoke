@@ -147,6 +147,33 @@ export function estimateWaitMinutes(
   return Math.max(1, Math.round(totalSeconds / 60));
 }
 
+/**
+ * Estima a duração total restante da fila (em minutos) e o horário previsto de término.
+ */
+export function estimateQueueEndTime(
+  queue: QueueItem[],
+  currentItem: QueueItem | null
+): { totalMinutes: number; endTimeLabel: string } {
+  const waiting = queue.filter((q) => q.status === 'queued');
+  let totalSeconds = 0;
+
+  if (currentItem && (currentItem.status === 'singing' || currentItem.status === 'calling')) {
+    totalSeconds += Math.round((currentItem.duration_seconds || 210) * 0.65);
+  }
+  for (const item of waiting) {
+    totalSeconds += item.duration_seconds || 210;
+  }
+
+  const totalMinutes = Math.max(0, Math.round(totalSeconds / 60));
+  const endDate = new Date(Date.now() + totalSeconds * 1000);
+  const endTimeLabel = endDate.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  return { totalMinutes, endTimeLabel };
+}
+
 export function generateRoomCode(): string {
   const prefixes = ['SHOW', 'PALCO', 'CANTA', 'FESTA', 'NOITE', 'BAR'];
   const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];

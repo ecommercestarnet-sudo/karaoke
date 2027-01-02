@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BellRing, Clock, Trash2, Users } from 'lucide-react';
+import { estimateQueueEndTime } from '../../lib/fairQueue';
 import { karaokeService } from '../../services/karaokeService';
 import { useToast } from '../../hooks/useToast';
 import type { Participant, QueueItem, Room } from '../../types/karaoke';
@@ -117,10 +118,21 @@ export function QueueTab({
       )}
 
       {/* Info header */}
-      <div className="flex items-center justify-between px-1">
-        <h2 className="font-display text-lg font-bold text-white">
-          Fila da Noite ({queued.length})
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div>
+          <h2 className="font-display text-lg font-bold text-white">
+            Fila da Noite ({queued.length})
+          </h2>
+          {queued.length > 0 && (
+            <p className="text-[11px] text-zinc-400">
+              Previsão de término:{' '}
+              <strong className="text-neon-cyan">
+                ~{estimateQueueEndTime(queued, currentItem).endTimeLabel}
+              </strong>{' '}
+              ({estimateQueueEndTime(queued, currentItem).totalMinutes} min)
+            </p>
+          )}
+        </div>
         {room.settings.fair_queue && (
           <span className="rounded-full border border-neon-purple/40 bg-neon-purple/15 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200">
             Fila Justa Ativa

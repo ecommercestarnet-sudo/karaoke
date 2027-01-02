@@ -163,6 +163,11 @@ export function YouTubeStagePlayer({
             player.seekTo(Math.max(0, playerCommand.value), true);
           }
           break;
+        case 'rate':
+          if (typeof playerCommand.value === 'number') {
+            player.setPlaybackRate(playerCommand.value);
+          }
+          break;
       }
     } catch {
       // Player ainda inicializando

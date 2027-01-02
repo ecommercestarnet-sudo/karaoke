@@ -36,6 +36,7 @@ export function StageRemotePanel({
   const { showToast } = useToast();
   const [volume, setVolume] = useState(90);
   const [muted, setMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const [intermissionText, setIntermissionText] = useState(room.intermission_message);
 
   const runStageAction = async (
@@ -256,7 +257,7 @@ export function StageRemotePanel({
             </button>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-stage-bg/70 px-3.5 py-2 lg:col-span-6">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-stage-bg/70 px-3.5 py-2 lg:col-span-6">
             <button
               type="button"
               onClick={handleToggleMute}
@@ -271,11 +272,35 @@ export function StageRemotePanel({
               max={100}
               value={muted ? 0 : volume}
               onChange={(e) => handleVolumeChange(Number(e.target.value))}
-              className="h-2 flex-1 cursor-pointer accent-cyan-400"
+              className="h-2 min-w-[80px] flex-1 cursor-pointer accent-cyan-400"
             />
             <span className="w-9 text-right font-display text-xs font-bold text-zinc-300">
               {muted ? 0 : volume}%
             </span>
+            <div className="flex items-center gap-1 border-l border-white/10 pl-2.5">
+              {[0.75, 1, 1.25].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => {
+                    setPlaybackRate(rate);
+                    void runStageAction(
+                      'player_command',
+                      { action: 'rate', value: rate },
+                      `Velocidade: ${rate}x`
+                    );
+                  }}
+                  className={`rounded-lg px-2 py-1 font-display text-[11px] font-bold transition ${
+                    playbackRate === rate
+                      ? 'bg-neon-purple text-white'
+                      : 'bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-white'
+                  }`}
+                  title={`Velocidade ${rate}x`}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

@@ -6,6 +6,7 @@ import { Maximize2, Mic2, Minimize2, Play, Star, Volume2 } from 'lucide-react';
 import { useQueue } from '../hooks/useQueue';
 import { useReactions } from '../hooks/useReactions';
 import { useRoom } from '../hooks/useRoom';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { computeRanking } from '../lib/ranking';
 import { unlockAudio } from '../lib/sound';
 import { karaokeService } from '../services/karaokeService';
@@ -29,6 +30,9 @@ export function TvPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const blockedSkipRef = useRef<string | null>(null);
   const autoStartAttemptRef = useRef<string | null>(null);
+
+  // Mantém a tela da TV/projetor sempre acesa enquanto o Telão estiver ativo
+  useWakeLock(audioUnlocked);
 
   // Modo Sem DJ (Auto-Start): se o Telão estiver livre (IDLE), o áudio estiver liberado
   // e o Avanço Automático estiver ativo, chama automaticamente a primeira música que entrar na fila!

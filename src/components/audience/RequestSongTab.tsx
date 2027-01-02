@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Heart,
   Link2,
   Loader2,
   Mic,
@@ -40,6 +41,17 @@ interface RequestSongTabProps {
   onRequested: () => void;
 }
 
+const FAVS_STORAGE_KEY = 'palcolivre_favs_v1';
+
+function loadSavedFavorites(): Song[] {
+  try {
+    const raw = localStorage.getItem(FAVS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Song[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function RequestSongTab({
   room,
   participant,
@@ -51,6 +63,7 @@ export function RequestSongTab({
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('Todas');
+  const [favorites, setFavorites] = useState<Song[]>(() => loadSavedFavorites());
   const [results, setResults] = useState<Song[]>(() =>
     filterCatalogLocally(catalog, '', 'Todas')
   );
@@ -58,6 +71,26 @@ export function RequestSongTab({
   const [listening, setListening] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  const toggleFavorite = (song: Song) => {
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.youtube_video_id === song.youtube_video_id);
+      const next = exists
+        ? prev.filter((f) => f.youtube_video_id !== song.youtube_video_id)
+        : [song, ...prev].slice(0, 60);
+      try {
+        localStorage.setItem(FAVS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage error
+      }
+      showToast(
+        exists ? 'Removida das suas favoritas.' : 'Salva nas suas favoritas!',
+        'info',
+        2000
+      );
+      return next;
+    });
+  };
 
   const [pasteMode, setPasteMode] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -75,6 +108,13 @@ export function RequestSongTab({
   const limitReached = myActiveCount >= maxAllowed;
 
   useEffect(() => {
+    if (category === 'Favoritas') {
+      const localFavs = filterCatalogLocally(favorites, query, 'Todas');
+      setResults(localFavs);
+      setInfoMsg(null);
+      return;
+    }
+
     const local = filterCatalogLocally(catalog, query, category);
     setResults(local);
     setInfoMsg(null);
@@ -92,7 +132,7 @@ export function RequestSongTab({
     }, 750);
 
     return () => window.clearTimeout(timer);
-  }, [query, category, catalog]);
+  }, [query, category, catalog, favorites]);
 
   useEffect(() => {
     return () => {
@@ -319,6 +359,18 @@ export function RequestSongTab({
 
       {/* Category pills */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <button
+          type="button"
+          onClick={() => setCategory('Favoritas')}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            category === 'Favoritas'
+              ? 'bg-gradient-to-r from-neon-magenta to-neon-purple text-white shadow-neon-magenta'
+              : 'border border-white/10 bg-white/5 text-pink-200 hover:bg-white/10'
+          }`}
+        >
+          <Heart className={`h-3 w-3 ${category === 'Favoritas' ? 'fill-white' : ''}`} />
+          Favoritas{favorites.length > 0 ? ` (${favorites.length})` : ''}
+        </button>
         {SONG_CATEGORIES.map((cat) => (
           <button
             key={cat}
@@ -334,6 +386,37 @@ export function RequestSongTab({
           </button>
         ))}
       </div>
+
+      {/* Quick tone shortcuts for YouTube search */}
+      {query.trim().length >= 3 && !extractYouTubeVideoId(query) && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-zinc-400">Buscar em outro tom:</span>
+          {['tom masculino', 'tom feminino', 'tom abaixo', 'tom acima'].map((tone) => (
+            <button
+              key={tone}
+              type="button"
+              disabled={searching}
+              onClick={async () => {
+                const base = query
+                  .replace(/\s*(tom masculino|tom feminino|tom abaixo|tom acima)\s*/gi, '')
+                  .trim();
+                const nextQuery = `${base} ${tone}`.trim();
+                setQuery(nextQuery);
+                setSearching(true);
+                const res = await searchSongsHybrid(catalog, nextQuery, 'Todas', {
+                  forceExternal: true,
+                });
+                setResults(res.songs);
+                setInfoMsg(res.message || null);
+                setSearching(false);
+              }}
+              className="rounded-full border border-neon-cyan/30 bg-neon-cyan/10 px-2.5 py-1 font-semibold text-cyan-200 transition hover:bg-neon-cyan/20 disabled:opacity-50"
+            >
+              {tone}
+            </button>
+          ))}
+        </div>
+      )}
 
       {infoMsg && (
         <div className="flex items-start gap-2 rounded-xl border border-neon-cyan/30 bg-neon-cyan/10 px-3.5 py-2.5 text-xs text-cyan-100">
@@ -363,10 +446,11 @@ export function RequestSongTab({
         ) : (
           results.map((song) => {
             const match = findSimilarSongInQueue(queue, song.title, song.youtube_video_id);
+            const isFav = favorites.some((f) => f.youtube_video_id === song.youtube_video_id);
             return (
               <div
                 key={song.youtube_video_id}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-stage-card/85 p-2.5 transition hover:border-neon-purple/40"
+                className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-stage-card/85 p-2.5 transition hover:border-neon-purple/40"
               >
                 <img
                   src={song.thumbnail_url}
@@ -389,6 +473,19 @@ export function RequestSongTab({
                     </p>
                   )}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(song)}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                    isFav
+                      ? 'bg-neon-magenta/20 text-neon-magenta'
+                      : 'text-zinc-500 hover:bg-white/10 hover:text-pink-300'
+                  }`}
+                  title={isFav ? 'Remover das favoritas' : 'Salvar nas favoritas'}
+                  aria-label={isFav ? 'Remover das favoritas' : 'Salvar nas favoritas'}
+                >
+                  <Heart className={`h-4 w-4 ${isFav ? 'fill-neon-magenta' : ''}`} />
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelectedSong(song)}

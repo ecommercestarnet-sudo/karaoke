@@ -23,7 +23,8 @@ export type PlayerActionType =
   | 'volume'
   | 'mute'
   | 'unmute'
-  | 'seek';
+  | 'seek'
+  | 'rate';
 
 export interface PlayerCommand {
   action: PlayerActionType;
